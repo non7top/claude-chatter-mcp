@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.7.2](https://github.com/non7top/claude-chatter-mcp/compare/v0.7.1...v0.7.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* **cli:** pass the library subcommands and require claude-chatter 0.6 ([d94edfe](https://github.com/non7top/claude-chatter-mcp/commit/d94edfe30c5413e5f8540b0738ed9096d417210b))
+* **cli:** pass the library subcommands and require claude-chatter 0.6 ([05a43f5](https://github.com/non7top/claude-chatter-mcp/commit/05a43f5483e653603df3469d2d408e488cedb81f))
+
+
+### Dependencies
+
+* bump python from 3.14-slim to 3.15-slim in the docker group ([9f625f1](https://github.com/non7top/claude-chatter-mcp/commit/9f625f136fb619b618ebb63021b2ac07c88e48fb))
+* bump sigstore/cosign-installer ([06c67e5](https://github.com/non7top/claude-chatter-mcp/commit/06c67e569d34cbb80a56992c4c7d3f9fd69ec077))
+
 ## [0.7.1](https://github.com/non7top/claude-chatter-mcp/compare/v0.7.0...v0.7.1) (2026-11-26)
 
 
