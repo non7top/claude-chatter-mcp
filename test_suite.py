@@ -375,7 +375,7 @@ class TestMCPStdioProtocol(unittest.TestCase):
         )
 
         sessions_dir = os.path.expanduser("~/.claude/sessions")
-        named_descriptor = os.path.join(sessions_dir, f"bridge-{session_name}.json")
+        descriptor_glob = os.path.join(sessions_dir, f"bridge-{session_name}-*.json")
 
         try:
             init_req = {
@@ -394,23 +394,23 @@ class TestMCPStdioProtocol(unittest.TestCase):
 
             # Give the lifespan's registration a moment to land on disk.
             for _ in range(50):
-                if os.path.exists(named_descriptor):
+                if glob.glob(descriptor_glob):
                     break
                 time.sleep(0.1)
-            self.assertTrue(os.path.exists(named_descriptor), "session descriptor was never registered")
+            self.assertTrue(glob.glob(descriptor_glob), "session descriptor was never registered")
 
             proc.terminate()  # SIGTERM
             proc.wait(timeout=5)
 
             self.assertEqual(proc.returncode, 0, f"expected clean exit 0, got {proc.returncode} (stderr: {proc.stderr.read()})")
-            self.assertFalse(os.path.exists(named_descriptor), "session descriptor was not cleaned up on SIGTERM")
+            self.assertFalse(glob.glob(descriptor_glob), "session descriptor was not cleaned up on SIGTERM")
             self.assertFalse(os.path.exists(socket_path), "socket file was not cleaned up on SIGTERM")
 
         finally:
             if proc.poll() is None:
                 proc.kill()
                 proc.wait()
-            for p in (named_descriptor, socket_path):
+            for p in (*glob.glob(descriptor_glob), socket_path):
                 if os.path.exists(p):
                     try:
                         os.remove(p)
