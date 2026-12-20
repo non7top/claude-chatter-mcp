@@ -79,7 +79,7 @@ jobs:
           subject-path: |
             dist/*
 
-      - uses: sigstore/cosign-installer@v4.1.3
+      - uses: sigstore/cosign-installer@v4.1.4
 
       - name: Sign the release files
         run: |
