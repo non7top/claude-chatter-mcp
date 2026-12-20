@@ -45,12 +45,27 @@ _AGY_ENV_ALIASES = {
 }
 
 _LIBRARY_MODES = ("standalone", "list", "jobs", "inbox", "history", "send", "purge")
+# The library prints tables by default; these flags have always printed JSON, so keep that.
+_JSON_MODES = ("list", "jobs", "inbox", "history", "send")
 
 
 def _apply_env_aliases():
     for old, new in _AGY_ENV_ALIASES.items():
         if old in os.environ and new not in os.environ:
             os.environ[new] = os.environ[old]
+
+
+def _library_argv(args, mode):
+    argv = []
+    for flag, value in (("--socket", args.socket), ("--name", args.name), ("--db", args.db), ("--project-path", args.project_path)):
+        if value is not None:
+            argv += [flag, value]
+    argv.append(mode)
+    if mode in _JSON_MODES:
+        argv.append("--json")
+    if mode == "send":
+        argv += args.send
+    return argv
 
 
 def main():
@@ -91,9 +106,10 @@ def main():
 
     _apply_env_aliases()
 
-    if any(getattr(args, mode) for mode in _LIBRARY_MODES):
+    mode = next((m for m in _LIBRARY_MODES if getattr(args, m)), None)
+    if mode:
         from claude_chatter.cli import main as library_main
-        library_main()
+        library_main(_library_argv(args, mode))
         return
 
     from .agy_glue import resolve_project_path
