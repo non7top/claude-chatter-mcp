@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.0](https://github.com/non7top/claude-chatter-mcp/compare/v0.7.2...v0.8.0) (2026-12-21)
+
+
+### Features
+
+* **agy:** announce the agent name as agy in the session descriptor ([752801a](https://github.com/non7top/claude-chatter-mcp/commit/752801ad7814fff9e584945ee622574c0d67ab39))
+* **agy:** announce the agent name as agy, with --agent and --agent-version ([cdbbae0](https://github.com/non7top/claude-chatter-mcp/commit/cdbbae0406678c4f21aff015e165d8fdf0787d37))
+* **cli:** add --agent-name to set the announced agent name ([1661fbe](https://github.com/non7top/claude-chatter-mcp/commit/1661fbed18d569553a68c42a6528aa278e425653))
+
 ## [0.7.2](https://github.com/non7top/claude-chatter-mcp/compare/v0.7.1...v0.7.2) (2026-12-20)
 
 
