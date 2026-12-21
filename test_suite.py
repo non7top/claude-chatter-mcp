@@ -269,6 +269,12 @@ class TestAgentName(unittest.TestCase):
             self.assertEqual(os.environ["CHATTER_AGENT"], "agy")
             self.assertTrue(os.environ["CHATTER_AGENT_VERSION"])
 
+    def test_agent_name_flag_wins_over_env(self):
+        from claude_chatter_mcp import cli
+        with mock.patch.dict(os.environ, {"CHATTER_AGENT": "other"}):
+            cli._announce_agent("flagged")
+            self.assertEqual(os.environ["CHATTER_AGENT"], "flagged")
+
     def test_explicit_agent_is_kept(self):
         from claude_chatter_mcp import cli
         with mock.patch.dict(os.environ, {"CHATTER_AGENT": "other", "CHATTER_AGENT_VERSION": "9.9"}):
