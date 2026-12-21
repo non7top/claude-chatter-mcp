@@ -264,7 +264,7 @@ Execute single-shot operations directly from terminal:
 * `chatter-primed/` - which Antigravity conversations are primed for push, plus a retry marker (a failed priming is retried after 10 minutes).
 * `chatter-bin/bridge-mcp` - a stable symlink to this install, so the prime command can be allow-listed.
 
-**Settings:** `--name` or `CHATTER_SESSION_NAME` (alias `AGY_SESSION_NAME`) sets the session name; `--socket` or `CHATTER_BRIDGE_SOCKET` (alias `AGY_MCP_BRIDGE_SOCKET`) sets the bridge socket. `AGY_WAKEUP_PIN_AGY=1` turns on agy process pinning (see the push section; off by default).
+**Settings:** `--name` or `CHATTER_SESSION_NAME` (alias `AGY_SESSION_NAME`) sets the session name; `--socket` or `CHATTER_BRIDGE_SOCKET` (alias `AGY_MCP_BRIDGE_SOCKET`) sets the bridge socket. The agent name shown in the AGENT column of `chatter list` is `agy`; `--agent` or `CHATTER_AGENT` overrides it, and `--agent-version` or `CHATTER_AGENT_VERSION` sets the version shown with it. `AGY_WAKEUP_PIN_AGY=1` turns on agy process pinning (see the push section; off by default).
 
 **Security model:**
 * Peer tokens are read from each session's `.key` file and only used to authenticate outbound frames. `list_sessions` and `--list` do not print them.
