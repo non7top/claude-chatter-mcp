@@ -56,10 +56,12 @@ def _apply_env_aliases():
             os.environ[new] = os.environ[old]
 
 
-def _announce_agent(agent_name=None):
+def _announce_agent(agent=None, agent_version=None):
     # The library reads these when it writes the session descriptor (the AGENT column of `chatter list`).
-    if agent_name:
-        os.environ["CHATTER_AGENT"] = agent_name
+    if agent:
+        os.environ["CHATTER_AGENT"] = agent
+    if agent_version:
+        os.environ["CHATTER_AGENT_VERSION"] = agent_version
     os.environ.setdefault("CHATTER_AGENT", "agy")
     try:
         os.environ.setdefault("CHATTER_AGENT_VERSION", importlib.metadata.version("claude-chatter-mcp"))
@@ -84,7 +86,8 @@ def main():
     parser = argparse.ArgumentParser(description="Claude Bridge MCP Server & Standalone CLI Tool")
     parser.add_argument("--socket", type=str, default=None, help="Path to bridge Unix socket")
     parser.add_argument("--name", type=str, default=None, help="Session name announced to Claude Code (default: derived from cwd, stable across restarts)")
-    parser.add_argument("--agent-name", type=str, default=None, help="Agent name announced in the session descriptor and shown in the AGENT column of `chatter list` (default: CHATTER_AGENT, else agy)")
+    parser.add_argument("--agent", type=str, default=None, help="Agent name announced in the session descriptor and shown in the AGENT column of `chatter list` (default: CHATTER_AGENT, else agy)")
+    parser.add_argument("--agent-version", type=str, default=None, help="Version of this tool, announced as <tool version>/<library version> (default: CHATTER_AGENT_VERSION, else the claude-chatter-mcp version)")
     parser.add_argument("--db", type=str, default=None, help="Path to SQLite database for message persistence")
     parser.add_argument("--project-path", type=str, default=None, help="Explicit project directory path (default: CHATTER_PROJECT_PATH, else the directory the parent agy was started in, else the cwd)")
 
@@ -118,7 +121,7 @@ def main():
         sys.exit(0 if result.get("ok") else 1)
 
     _apply_env_aliases()
-    _announce_agent(args.agent_name)
+    _announce_agent(args.agent, args.agent_version)
 
     mode = next((m for m in _LIBRARY_MODES if getattr(args, m)), None)
     if mode:
