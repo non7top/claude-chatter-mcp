@@ -9,6 +9,7 @@ import json
 import asyncio
 import logging
 import argparse
+import importlib.metadata
 from logging.handlers import RotatingFileHandler
 
 # mcp_server pulls in fastmcp, which only the default (MCP stdio) mode needs -
@@ -53,6 +54,15 @@ def _apply_env_aliases():
     for old, new in _AGY_ENV_ALIASES.items():
         if old in os.environ and new not in os.environ:
             os.environ[new] = os.environ[old]
+
+
+def _announce_agent():
+    # The library reads these when it writes the session descriptor (the AGENT column of `chatter list`).
+    os.environ.setdefault("CHATTER_AGENT", "agy")
+    try:
+        os.environ.setdefault("CHATTER_AGENT_VERSION", importlib.metadata.version("claude-chatter-mcp"))
+    except importlib.metadata.PackageNotFoundError:
+        pass
 
 
 def _library_argv(args, mode):
@@ -105,6 +115,7 @@ def main():
         sys.exit(0 if result.get("ok") else 1)
 
     _apply_env_aliases()
+    _announce_agent()
 
     mode = next((m for m in _LIBRARY_MODES if getattr(args, m)), None)
     if mode:

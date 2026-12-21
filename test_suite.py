@@ -259,6 +259,24 @@ class TestCliDelegatesToLibrary(unittest.TestCase):
         self.assertIn("cli_in_1", inbox)
 
 
+class TestAgentName(unittest.TestCase):
+    def test_agent_defaults_to_agy(self):
+        from claude_chatter_mcp import cli
+        with mock.patch.dict(os.environ):
+            os.environ.pop("CHATTER_AGENT", None)
+            os.environ.pop("CHATTER_AGENT_VERSION", None)
+            cli._announce_agent()
+            self.assertEqual(os.environ["CHATTER_AGENT"], "agy")
+            self.assertTrue(os.environ["CHATTER_AGENT_VERSION"])
+
+    def test_explicit_agent_is_kept(self):
+        from claude_chatter_mcp import cli
+        with mock.patch.dict(os.environ, {"CHATTER_AGENT": "other", "CHATTER_AGENT_VERSION": "9.9"}):
+            cli._announce_agent()
+            self.assertEqual(os.environ["CHATTER_AGENT"], "other")
+            self.assertEqual(os.environ["CHATTER_AGENT_VERSION"], "9.9")
+
+
 class TestMCPStdioProtocol(unittest.TestCase):
     def test_stdio_rpc(self):
         """Verify standard JSON-RPC 2.0 stdio MCP methods."""
