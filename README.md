@@ -163,7 +163,9 @@ A different approach to the same problem, for agy-to-agy messaging only: [agy-se
 
 ### Idle notices
 
-A Claude Code session can ask to be told when this agy session next goes idle (the library's `notify_when_idle`). The plugin's `Stop` hook (`bridge-mcp --stop-hook`) runs when an agy turn ends; if no background work is left (`fullyIdle`), it tells the bridge under that `agy` over the same `.ctl` socket, and the bridge sends the pending subscribers one idle notice each. The hook always prints `{}` and never delays the agent: with no subscribers it does nothing, and every failure is swallowed. Needs a `claude-chatter` release that can publish idle notices; with an older one the bridge reports that over the socket and sends nothing.
+A Claude Code session can ask to be told when this agy session next goes idle (the library's `notify_when_idle`). The plugin's `Stop` hook (`bridge-mcp --stop-hook`) runs when an agy turn ends; if no background work is left (`fullyIdle`), it tells the bridge under that `agy` over the same `.ctl` socket, and the bridge sends the pending subscribers one idle notice each. The hook prints `{}` and never delays the agent, with one exception below: with no subscribers it does nothing, and every failure is swallowed. Needs a `claude-chatter` release that can publish idle notices; with an older one the bridge reports that over the socket and sends nothing.
+
+The same hook also drains the inbox: when a turn ends normally (`terminationReason` `NO_TOOL_CALL`) and the bridge under that `agy` still holds unread messages, it prints `{"decision": "continue", "reason": ...}` instead, so the agent calls `read_messages` before going idle. The reason is fixed text with the message count and no peer-written content. agy marks the follow-up Stop with `continuationActive`, which skips the drain and sends the idle notice, so it happens once per turn. This catches messages that arrived while a turn was running or while push was not primed; it cannot wake an idle session.
 
 ---
 
