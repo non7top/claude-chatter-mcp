@@ -25,7 +25,13 @@ Push is best effort. The maintainer reports it works but loosely, and it does no
 - **A persistent auto-spawned daemon.** It was added so the session survived `agy` restarting the stdio connection, then reverted. Live testing kept surfacing bugs from the same root cause: zombie pids fooling liveness checks, asyncio's subprocess transport killing the daemon on the wrapper's shutdown, and Ctrl+C not reaching a detached process. Only two lifecycles are kept: attached to a TTY (`--standalone`) or attached to the host over stdio. A session's identity still survives a host restart through the stored per-project name.
 - **A hardcoded default session name.** Every unnamed bridge in every workspace derived the same socket path and took it from the others. Names are now per project path.
 
+## Related projects
+
+- [abdoulayesow/agy-send-message](https://github.com/abdoulayesow/agy-send-message): agy-to-agy messaging on one machine. It wakes an idle session with a sandboxed background command that waits for mail and exits, which agy reports back to the agent, so it needs no sandbox bypass but costs a listener restart after every message (its README documents this; not reproduced here). It does not message Claude Code sessions. Its hop limit and "no reply needed" messages are ideas this bridge does not have.
+
 ## Open
+
+- `enable_push` reports `primed: true` when the bridge holds any endpoint, including one for an earlier conversation of the same agy process (seen in the bridge log: the same pid primed two conversations through one `ls_address`). A per-conversation check belongs in `antigravity-wakeup`; until then the hook notice tells the agent to prime anyway.
 
 - Whether `agy` always honours the injected `ephemeralMessage` step (see above).
 - Using the real conversation title once #1415 lands.
