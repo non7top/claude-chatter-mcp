@@ -2,7 +2,7 @@
   "mcpServers": {
     "bridge": {
       "command": "sh",
-      "args": ["-c", "exec uvx --from claude-chatter-mcp==0.8.0 bridge-mcp # x-release-please-version"]
+      "args": ["-c", "exec uvx --from claude-chatter-mcp==0.9.0 bridge-mcp # x-release-please-version"]
     }
   }
 }

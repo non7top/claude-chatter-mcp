@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.9.0](https://github.com/non7top/claude-chatter-mcp/compare/v0.8.0...v0.9.0) (2026-12-24)
+
+
+### Features
+
+* **agy:** keep the agent going from the Stop hook while messages are unread ([e6115ce](https://github.com/non7top/claude-chatter-mcp/commit/e6115ce54b3073b21f6099de8bc018742952e39f))
+* **agy:** keep the agent going from the Stop hook while messages are unread ([33e9d41](https://github.com/non7top/claude-chatter-mcp/commit/33e9d4159400d7fec03ac5eae0eb75357478be53))
+
+
+### Bug Fixes
+
+* **agy:** name call_mcp_tool for the lazy bridge tools and prime even if primed is true ([3c15a7d](https://github.com/non7top/claude-chatter-mcp/commit/3c15a7d61fcbf7111013fcede510ad2ed6b3893f))
+* **agy:** tell the agent to call the lazy bridge tools via call_mcp_tool and to prime even if primed is true ([20e1cf6](https://github.com/non7top/claude-chatter-mcp/commit/20e1cf6e47f2d941b53cd0297ac1fd3cbbb0d134))
+* **deps:** require antigravity-wakeup 0.1.1, where primed follows the current conversation ([ea572f6](https://github.com/non7top/claude-chatter-mcp/commit/ea572f6be30d1c479e9a136f6e326561b6b247fc))
+* **deps:** require antigravity-wakeup 0.1.1, where primed follows the current conversation ([4e6559f](https://github.com/non7top/claude-chatter-mcp/commit/4e6559f7e4a4a34c4d508b6307191b1eae4c5f44))
+
 ## [0.8.0](https://github.com/non7top/claude-chatter-mcp/compare/v0.7.2...v0.8.0) (2026-12-21)
 
 
