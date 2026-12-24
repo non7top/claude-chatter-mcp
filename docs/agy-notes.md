@@ -31,7 +31,7 @@ Push is best effort. The maintainer reports it works but loosely, and it does no
 
 ## Open
 
-- `enable_push` reports `primed: true` when the bridge holds any endpoint, including one for an earlier conversation of the same agy process (seen in the bridge log: the same pid primed two conversations through one `ls_address`). A per-conversation check belongs in `antigravity-wakeup`; until then the hook notice tells the agent to prime anyway.
+- `enable_push` used to report `primed: true` for an endpoint of an earlier conversation of the same agy process (the bridge log showed one pid priming two conversations through one `ls_address`). Fixed in antigravity-wakeup 0.1.1 ([#8](https://github.com/non7top/antigravity-wakeup/issues/8)): the prime hook records the conversation each agy process is in and `primed` follows it. That needs the plugin's `PreInvocation` hook; without it `primed` still only says an endpoint is stored, so the hook notice tells the agent to prime anyway.
 
 - Whether `agy` always honours the injected `ephemeralMessage` step (see above).
 - Using the real conversation title once #1415 lands.
