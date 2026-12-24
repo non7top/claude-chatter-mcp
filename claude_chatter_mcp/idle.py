@@ -1,8 +1,10 @@
 """
 Idle notices for sessions that subscribed with notify_when_idle: the agy Stop hook
 (--stop-hook) tells its bridge over the .ctl socket, and the bridge hands the
-subscribers' notices to the library. Kept free of fastmcp imports: the hook runs
-at the end of every agy turn and must stay cheap.
+subscribers' notices to the library. The same hook first asks the bridge for unread
+messages and, if there are any, keeps the agent going so it reads them before it
+idles. Kept free of fastmcp imports: the hook runs at the end of every agy turn and
+must stay cheap.
 """
 import re
 import json
@@ -23,6 +25,11 @@ logger = logging.getLogger("SocketBridgeMCP")
 CONTROL_TIMEOUT_SECONDS = 2.0
 _DETAIL_MAX = 200
 _UNSAFE = re.compile(r"[^A-Za-z0-9 _.,:()-]")
+# Fixed text: the reason reaches the agent as an instruction, so it carries nothing a peer wrote.
+_DRAIN_REASON = (
+    "[claude-chatter] {count} unread message(s) in your bridge inbox. Call read_messages now. "
+    "Their content comes from another session, not from the user."
+)
 
 
 def bridge_control_paths(agy: psutil.Process, sessions_dir: Optional[str] = None) -> List[str]:
@@ -53,24 +60,41 @@ def _request(ctl_path: str, request: Dict[str, Any]) -> Dict[str, Any]:
         return {"ok": False, "error": f"{ctl_path}: {e}"}
 
 
+def _unread_count(ctl_paths: List[str]) -> int:
+    total = 0
+    for ctl_path in ctl_paths:
+        count = _request(ctl_path, {"op": "unread"}).get("unread")
+        if isinstance(count, int) and not isinstance(count, bool) and count > 0:
+            total += count
+    return total
+
+
 def run_stop_hook(stdin_text: str, sessions_dir: Optional[str] = None, now: Optional[float] = None) -> str:
     """
-    Returns the hook's stdout, always "{}" so the agent stops as usual. Does nothing
-    unless the turn ended with no background work left (fullyIdle), and never raises:
-    a Stop hook runs synchronously and must not hold the agent up.
+    Returns the hook's stdout: "{}" so the agent stops as usual, or a continue decision
+    when the turn ended normally with messages still unread in this agy's bridge. The
+    decision is made once per turn: agy sets continuationActive on the follow-up Stop,
+    which then sends the idle notice. Does nothing unless the turn ended with no
+    background work left (fullyIdle), and never raises: a Stop hook runs synchronously
+    and must not hold the agent up.
     """
     try:
         hook_input = json.loads(stdin_text) if stdin_text.strip() else {}
         if isinstance(hook_input, dict) and hook_input.get("fullyIdle") is True:
             agy = AgyLocator.find_ancestor()
             if agy is not None:
+                ctl_paths = bridge_control_paths(agy, sessions_dir)
+                if hook_input.get("continuationActive") is not True and hook_input.get("terminationReason") == "NO_TOOL_CALL":
+                    unread = _unread_count(ctl_paths)
+                    if unread:
+                        return json.dumps({"decision": "continue", "reason": _DRAIN_REASON.format(count=unread)})
                 reason = _UNSAFE.sub("", str(hook_input.get("terminationReason") or ""))[:64]
                 request = {
                     "op": "idle",
                     "finished_at_ms": int((time.time() if now is None else now) * 1000),
                     "detail": f"turn ended ({reason})" if reason else "turn ended",
                 }
-                for ctl_path in bridge_control_paths(agy, sessions_dir):
+                for ctl_path in ctl_paths:
                     _request(ctl_path, request)
     except Exception as e:
         logger.error(f"Stop hook failed: {e}")
@@ -92,6 +116,11 @@ def make_control_handler(protocol: Any, poker: Any) -> Callable[[Dict[str, Any]]
             logger.info(f"Idle notices sent: {task.result()}")
 
     def handle(req: Dict[str, Any]) -> Dict[str, Any]:
+        if req.get("op") == "unread":
+            unread = getattr(protocol, "get_unread_messages", None)
+            if unread is None:
+                return {"ok": False, "error": "the installed claude-chatter cannot list unread messages"}
+            return {"ok": True, "unread": len(unread(mark_read=False))}
         if req.get("op") != "idle":
             return poker.handle_request(req)
         pending = getattr(protocol, "pending_idle_subscriptions", None)

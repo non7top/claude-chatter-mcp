@@ -758,7 +758,7 @@ class TestAgyProjectPath(unittest.TestCase):
 
 
 class _CtlServer:
-    """A bridge control socket in a thread: records each request line and answers with a fixed reply."""
+    """A bridge control socket in a thread: records each request line and answers with a fixed reply, or reply(request) if callable."""
 
     def __init__(self, path, reply):
         import socket
@@ -779,8 +779,10 @@ class _CtlServer:
                 return
             with conn:
                 line = conn.makefile("r", encoding="utf-8").readline()
-                self.requests.append(json.loads(line))
-                conn.sendall((json.dumps(self._reply) + "\n").encode("utf-8"))
+                request = json.loads(line)
+                self.requests.append(request)
+                reply = self._reply(request) if callable(self._reply) else self._reply
+                conn.sendall((json.dumps(reply) + "\n").encode("utf-8"))
 
     def close(self):
         self._server.close()
@@ -817,8 +819,44 @@ class TestStopHook(unittest.TestCase):
         out = self._run({"fullyIdle": True, "terminationReason": "NO_TOOL_CALL"})
         self.assertEqual(out, "{}")
         self.assertEqual(self.ctl.requests, [
-            {"op": "idle", "finished_at_ms": 1700000000500, "detail": "turn ended (NO_TOOL_CALL)"}
+            {"op": "unread"},
+            {"op": "idle", "finished_at_ms": 1700000000500, "detail": "turn ended (NO_TOOL_CALL)"},
         ])
+
+    def _unread(self, count):
+        self.ctl._reply = lambda request: {"ok": True, "unread": count} if request["op"] == "unread" else {"ok": True, "pending": 0}
+
+    def test_unread_messages_keep_the_agent_going_and_defer_the_idle_notice(self):
+        self._unread(2)
+        out = json.loads(self._run({"fullyIdle": True, "terminationReason": "NO_TOOL_CALL", "continuationActive": False}))
+        self.assertEqual(out["decision"], "continue")
+        self.assertIn("2 unread message(s)", out["reason"])
+        self.assertIn("read_messages", out["reason"])
+        self.assertEqual(self.ctl.requests, [{"op": "unread"}])
+
+    def test_the_follow_up_stop_sends_the_idle_notice_even_with_messages_unread(self):
+        self._unread(2)
+        out = self._run({"fullyIdle": True, "terminationReason": "NO_TOOL_CALL", "continuationActive": True})
+        self.assertEqual(out, "{}")
+        self.assertEqual([r["op"] for r in self.ctl.requests], ["idle"])
+
+    def test_no_unread_messages_means_the_agent_stops_as_usual(self):
+        self._unread(0)
+        out = self._run({"fullyIdle": True, "terminationReason": "NO_TOOL_CALL"})
+        self.assertEqual(out, "{}")
+        self.assertEqual([r["op"] for r in self.ctl.requests], ["unread", "idle"])
+
+    def test_only_a_normal_end_of_turn_asks_for_unread_messages(self):
+        self._unread(2)
+        out = self._run({"fullyIdle": True, "terminationReason": "ERROR"})
+        self.assertEqual(out, "{}")
+        self.assertEqual([r["op"] for r in self.ctl.requests], ["idle"])
+
+    def test_a_bridge_that_cannot_list_unread_messages_does_not_block_the_idle_notice(self):
+        self.ctl._reply = lambda request: {"ok": False, "error": "no"} if request["op"] == "unread" else {"ok": True, "pending": 0}
+        out = self._run({"fullyIdle": True, "terminationReason": "NO_TOOL_CALL"})
+        self.assertEqual(out, "{}")
+        self.assertEqual([r["op"] for r in self.ctl.requests], ["unread", "idle"])
 
     def test_a_stop_with_background_work_left_sends_nothing(self):
         self.assertEqual(self._run({"fullyIdle": False, "terminationReason": "NO_TOOL_CALL"}), "{}")
@@ -864,6 +902,10 @@ class _FakeLibrary:
 
     def pending_idle_subscriptions(self):
         return self._pending
+
+    def get_unread_messages(self, mark_read=True):
+        self.mark_read_args = mark_read
+        return {"m1": {}, "m2": {}}
 
     async def publish_idle(self, finished_at_ms=None, detail=None):
         self.published.append((finished_at_ms, detail))
@@ -958,6 +1000,20 @@ class TestBridgeIdleControl(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(control[0]["orig_msg_id"], sub_id)
         self.assertEqual(control[0]["finished_at"], 5)
         self.assertEqual(control[0]["detail"], "turn ended (NO_TOOL_CALL)")
+
+    async def test_unread_op_counts_without_marking_anything_read(self):
+        from claude_chatter_mcp.idle import make_control_handler
+        lib = _FakeLibrary(pending=0)
+        reply = make_control_handler(lib, self.poker)({"op": "unread"})
+        self.assertEqual(reply, {"ok": True, "unread": 2})
+        self.assertIs(lib.mark_read_args, False)
+        self.poker.handle_request.assert_not_called()
+
+    async def test_unread_op_on_a_library_that_cannot_list_unread_messages_is_reported(self):
+        from claude_chatter_mcp.idle import make_control_handler
+        reply = make_control_handler(object(), self.poker)({"op": "unread"})
+        self.assertFalse(reply["ok"])
+        self.assertIn("cannot list unread messages", reply["error"])
 
     async def test_a_library_without_idle_support_is_reported_not_crashed(self):
         from claude_chatter_mcp.idle import make_control_handler
