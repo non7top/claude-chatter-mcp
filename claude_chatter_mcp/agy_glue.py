@@ -17,7 +17,11 @@ SANDBOX_NOTE = (
 PRIME_NOTICE = (
     "[claude-chatter] Push is not enabled for this conversation, so messages from other "
     "sessions cannot wake you. Before anything else, call the enable_push tool and run the "
-    "shell command it returns, exactly as given. " + SANDBOX_NOTE + " Then continue with the user's request."
+    "shell command it returns, exactly as given, even if it reports primed: true, because that "
+    "flag can describe an earlier conversation. The bridge tools are lazy and are not in your tool "
+    "declarations: use call_mcp_tool with ServerName claude-chatter_bridge and ToolName enable_push "
+    "(schemas are in <appDataDir>/mcp/claude-chatter_bridge/). " + SANDBOX_NOTE
+    + " Then continue with the user's request."
 )
 
 
